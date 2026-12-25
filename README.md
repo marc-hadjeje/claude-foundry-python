@@ -28,24 +28,33 @@ or an automated GitHub workflow.
 
 ## Architecture
 
-```text
- Developer workstation
- +---------------------------------------------------------------+
- |                                                               |
- |  Python application                 Claude Code CLI            |
- |  app.py + Anthropic SDK             Git working tree           |
- |         |                                  |                   |
- |         +---------------+------------------+                   |
- |                         |                                      |
- |           Microsoft Entra ID credentials                       |
- +-------------------------|--------------------------------------+
-                           |
-                           v
-                 Microsoft Foundry resource
-                           |
-                           v
-                Deployed Claude model
+```mermaid
+flowchart LR
+    GH["GitHub repository<br/>(optional remote)"]
+    subgraph LOCAL["Developer workstation"]
+        REPO["Local Git repository"]
+        CODE["Claude Code CLI"]
+        PY["Python application<br/>app.py + Anthropic SDK"]
+        AUTH["Azure CLI credentials"]
+        REPO <-->|"Manual Git operations"| GH
+        CODE <-->|"Read and edit files"| REPO
+        CODE -.->|"Uses credentials"| AUTH
+        PY -.->|"DefaultAzureCredential"| AUTH
+    end
+    subgraph AZURE["Microsoft Azure"]
+        ENTRA["Microsoft Entra ID"]
+        subgraph FOUNDRY["Microsoft Foundry resource"]
+            PROJECT["Foundry project<br/>(organizes work)"]
+            MODEL["Claude model deployment<br/>Messages API endpoint"]
+        end
+    end
+    AUTH -.->|"Obtain access token"| ENTRA
+    CODE -->|"Prompt and response"| MODEL
+    PY -->|"Prompt and response"| MODEL
 ```
+
+The diagram describes the intended setup; the Foundry model deployment has not
+yet been validated end to end. [Download the editable Excalidraw source](architecture.excalidraw).
 
 The Foundry resource provides the model endpoint. A Foundry project organizes
 work within that resource; selecting a model in the catalog alone does not
